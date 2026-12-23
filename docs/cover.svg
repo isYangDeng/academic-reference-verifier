@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="374" viewBox="0 0 1280 374" role="img" aria-labelledby="title desc">
+  <title id="title">Academic Reference Verifier</title>
+  <desc id="desc">A bibliography check for Codex. A sample report shows a page range to review and a shared DOI.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.25" fill="#38536a"/>
+    </pattern>
+    <linearGradient id="ink" x2="1" y2=".3">
+      <stop stop-color="#0b192b"/><stop offset="1" stop-color="#102f42"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="374" fill="url(#ink)" rx="24"/>
+  <path d="M660 0H1256Q1280 0 1280 24V350Q1280 374 1256 374H660Z" fill="url(#dots)"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <g transform="translate(62 48)" fill="none" stroke="#63e1c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 0H0V34H9M32 0H41V34H32M10 17L18 25L32 10"/>
+    </g>
+    <text x="123" y="73" font-size="17" letter-spacing="3" font-weight="bold" fill="#79e6cb">CODEX SKILL</text>
+    <g font-size="68" font-weight="bold" letter-spacing="-2.4">
+      <text x="58" y="169" fill="#f6f8fe">Academic</text>
+      <text x="58" y="248" fill="#f6f8fe">Reference <tspan fill="#79e6cb">Verifier</tspan></text>
+    </g>
+    <text x="62" y="318" font-size="23" fill="#c1d4e3">Check the paper behind every citation.</text>
+    <g transform="translate(793 48)">
+      <rect width="433" height="278" rx="16" fill="#f7fafc"/>
+      <g font-family="DejaVu Sans Mono, monospace">
+        <text x="27" y="41" fill="#51687b" font-size="16" letter-spacing="1">before.bib</text>
+        <text x="404" y="41" text-anchor="end" fill="#51687b" font-size="15">OFFLINE DEMO</text>
+        <path d="M0 63H433M26 143H407M0 222H433" stroke="#d6e1e7"/>
+        <g fill="#193752" font-size="19" font-weight="bold">
+          <text x="26" y="97">reed2025</text>
+          <text x="26" y="176">moss2024</text>
+        </g>
+        <g fill="#51687b" font-size="16">
+          <text x="26" y="123">41-53 → 41--53</text>
+          <text x="26" y="202">DOI shared with reed2025</text>
+        </g>
+      </g>
+      <g font-size="14" font-weight="bold" text-anchor="middle">
+        <rect x="303" y="80" width="102" height="30" rx="15" fill="#ffedc5"/>
+        <text x="354" y="100" fill="#82500e">PAGES</text>
+        <rect x="303" y="159" width="102" height="30" rx="15" fill="#ffdfd8"/>
+        <text x="354" y="179" fill="#9c3826">DOI</text>
+      </g>
+      <circle cx="33" cy="250" r="6" fill="#009475"/>
+      <text x="50" y="256" fill="#126454" font-size="16" font-weight="bold">2 keys preserved</text>
+      <text x="405" y="256" text-anchor="end" fill="#51687b" font-size="16">Read-only</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Academic Reference Verifier"
+  short_description: "Check BibTeX references and verify DOI metadata"
+  default_prompt: "Use $academic-reference-verifier to audit the active bibliography, verify references against primary sources and report findings without editing files."
