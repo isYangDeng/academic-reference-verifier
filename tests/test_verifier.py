@@ -77,7 +77,9 @@ class InventoryTests(unittest.TestCase):
 
     def test_missing_title_and_invalid_doi(self):
         row, = check_bib.inspect("@article{a,doi={not a doi}}")
-        self.assertEqual(len(row["alerts"]), 2)
+        self.assertIn("check missing or inherited title", row["alerts"])
+        self.assertIn("check DOI syntax", row["alerts"])
+        self.assertEqual(len(row["alerts"]), 5)
 
 
 class EvidenceTests(unittest.TestCase):

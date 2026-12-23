@@ -4,6 +4,8 @@
 
 # Academic Reference Verifier · 学术参考文献核查
 
+[![Offline tests](https://github.com/isYangDeng/academic-reference-verifier/actions/workflows/tests.yml/badge.svg)](https://github.com/isYangDeng/academic-reference-verifier/actions/workflows/tests.yml) · [核查清单与来源](skills/academic-reference-verifier/references/coverage.md) · [回归测试](tests/test_coverage.py)
+
 **DOI 能打开，指向的却可能是另一篇论文。** 这个 Codex 技能会逐条核对作者、题名、发表信息和 DOI，查找预印本对应的正式版本，并检查 LaTeX 排版后的参考文献。
 
 默认只读。明确要求修复时，代理只修改本次使用的 `.bib`，保留每个引用键和条目总数，正文、模板与编译产物保持原样。
@@ -55,7 +57,7 @@ python3 -B skills/academic-reference-verifier/scripts/check_bib.py examples/befo
 
 ```text
 2 entries | 2 unique keys | 2 review items
-  reed2025: check page range
+  reed2025: PAGE.DASH check page range
   moss2024: repeated doi with reed2025
 ```
 
@@ -67,10 +69,29 @@ python3 -B skills/academic-reference-verifier/scripts/check_bib.py examples/afte
 
 ```text
 2 entries | 2 unique keys | 0 review items
+  moss2024: confirm changed doi against original
 Keys unchanged
 ```
 
 返回 **0** 表示本地检查没有发现可疑项。返回 **2** 表示读取、解析或参数出错，或发现引用键变化。加上 `--json` 可查看包含原始字段的清单。
+
+示例中的引用键保持不变，但同一引用键下的 DOI 发生了变化。即使本地格式检查没有发现问题，仍需确认新 DOI 指向原本要引用的论文。
+
+### 复现四组容易漏掉的问题
+
+```sh
+python3 -B skills/academic-reference-verifier/scripts/check_bib.py examples/edge-cases.bib
+```
+
+[虚构样例](examples/edge-cases.bib) 包含四条记录，预期得到八条提示，涉及机构名保护、页码截断、作者重复、术语大小写、出版系列拼写、缺失卷号和页码、网站缺少日期。工具不会猜测缺失的信息。
+
+| 场景 | 操作 | 复核重点 |
+| --- | --- | --- |
+| 引用键与正文一致性 | 在本地扫描命令后加 `--aux main.aux --aux chapter.aux` | 将指定编译记录与单个文献库对照，识别别名和通配符。多个文献库需合并判断。 |
+| DOI 核查 | `python3 -B skills/academic-reference-verifier/scripts/doi_record.py DOI --bib refs.bib` | 比较作者、标题、年份、卷期、页码和出版物。到出版商页面确认更正或撤稿通知。 |
+| arXiv 正式发表状态 | `python3 -B skills/academic-reference-verifier/scripts/arxiv_record.py ARXIV_ID` | 查询 [arXiv 记录](https://info.arxiv.org/help/api/user-manual.html) 中的出版线索。没有 DOI 时仍需查正式会议录。 |
+
+请将占位符替换为公开标识符。arXiv 请求按顺序执行，间隔至少三秒。联网脚本只发送指定的标识符，自动化测试不访问网络。
 
 ## 核查范围与隐私
 

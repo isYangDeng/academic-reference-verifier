@@ -7,10 +7,7 @@ from pathlib import Path
 import re
 import sys
 
-
-def normalise_doi(value):
-    return re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", value.strip(),
-                  flags=re.I).lower()
+from rules import normalise_doi, review, venue_variants
 
 
 class Reader:
@@ -117,8 +114,7 @@ def inspect(text):
         fields, alerts = row['fields'], row['alerts']
         if not fields.get('title') and row['type'] not in ('xdata', 'set'):
             alerts.append('check missing or inherited title')
-        if re.fullmatch(r'\d+\s*[-–—]\s*\d+', fields.get('pages', '')):
-            alerts.append('check page range')
+        alerts.extend(review(row))
         doi = normalise_doi(fields.get('doi', ''))
         if doi and 'doi' not in row['unresolved'] and not re.fullmatch(r'10\.\d{4,9}/\S+', doi):
             alerts.append('check DOI syntax')
@@ -131,6 +127,18 @@ def inspect(text):
                 alerts.append('repeated ' + field + ' with ' + seen[identity])
             else:
                 seen[identity] = row['key']
+    venue_variants(rows)
+    known = {}
+    seen_preprints = {}
+    for row in rows:
+        key = row['key'].casefold()
+        if key in known and known[key] != row['key']:
+            row['alerts'].append('KEY.CASE case collision with ' + known[key])
+        known[key] = row['key']
+        for identifier in {re.sub(r'v\d+$', '', v) for v in row['arxiv_ids']}:
+            if identifier in seen_preprints:
+                row['alerts'].append('PREPRINT.REPEAT compare versions with ' + seen_preprints[identifier])
+            seen_preprints[identifier] = row['key']
     return rows
 
 
@@ -138,21 +146,65 @@ def read(path):
     return inspect(path.read_text(encoding='utf-8-sig'))
 
 
+def regressions(original, rows):
+    changes = []
+    by_key = {row['key']: row for row in original}
+    for row in rows:
+        if row['key'] not in by_key:
+            continue
+        previous = by_key[row['key']]['fields']
+        current = row['fields']
+        for key in ('title', 'doi', 'author'):
+            if not previous.get(key):
+                continue
+            normal = normalise_doi if key == 'doi' else identity_text
+            if normal(previous[key]) != normal(current.get(key, '')):
+                changes.append((row['key'], key))
+    return changes
+
+
+def identity_text(value):
+    return re.sub(r'[\s{}]', '', value).casefold()
+
+
+def citation_coverage(paths, rows):
+    # Only read explicitly supplied auxiliary files. Never follow \@input paths.
+    citations = set()
+    for path in paths:
+        data = path.read_text(encoding='utf-8-sig')
+        for group in re.findall(r'(?m)^\s*\\(?:citation|abx@aux@cite(?:\{[^}]*\})?)\{([^}]+)\}', data):
+            citations.update(s.strip() for s in group.split(',') if s.strip())
+    if not citations:
+        raise ValueError('no supported citation records in supplied auxiliary files')
+    wildcard = '*' in citations
+    citations.discard('*')
+    keys = {row['key'] for row in rows}
+    aliases = {v.strip() for row in rows for v in row['fields'].get('ids', '').split(',')}
+    return dict(wildcard=wildcard, missing=sorted(citations - keys - aliases),
+                not_explicitly_cited=sorted(keys - citations))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('bib', type=Path)
     parser.add_argument('--baseline', type=Path, help='original bibliography')
+    parser.add_argument('--aux', action='append', type=Path, help='compare explicit citation keys, repeat for included aux files')
     parser.add_argument('--json', action='store_true', help='include all entry fields')
     args = parser.parse_args()
     try:
         rows = read(args.bib)
         keys = Counter(row['key'] for row in rows)
-        before = Counter(row['key'] for row in read(args.baseline)) if args.baseline else keys
+        original = read(args.baseline) if args.baseline else []
+        before = Counter(row['key'] for row in original) if args.baseline else keys
+        changes = regressions(original, rows)
+        coverage = citation_coverage(args.aux, rows) if args.aux else None
     except (OSError, ValueError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
     findings = [(row['key'], issue) for row in rows for issue in row['alerts']]
-    result = dict(entries=len(rows), unique_keys=len(keys),
+    if coverage:
+        findings.extend((k, 'CITE.MISSING citation absent from this file') for k in coverage['missing'])
+    result = dict(identity_changes=changes, coverage=coverage, entries=len(rows), unique_keys=len(keys),
                   doi_fields=sum(bool(r['fields'].get('doi')) for r in rows),
                   findings=len(findings), removed=dict(before - keys),
                   added=dict(keys - before), records=rows)
@@ -162,6 +214,11 @@ def main():
         print(f"{len(rows)} entries | {len(keys)} unique keys | {len(findings)} review items")
         for key, issue in findings:
             print(f"  {key}: {issue}")
+        if coverage:
+            print('Wildcard inclusion:', coverage['wildcard'])
+            print('Without explicit citation:', ', '.join(coverage['not_explicitly_cited']) or 'none')
+        for key, field in changes:
+            print(f"  {key}: confirm changed {field} against original")
         if args.baseline:
             print("Keys unchanged" if before == keys else
                   f"KEY DRIFT: removed {result['removed']}, added {result['added']}")

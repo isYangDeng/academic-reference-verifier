@@ -4,6 +4,8 @@
 
 # Academic Reference Verifier
 
+[![Offline tests](https://github.com/isYangDeng/academic-reference-verifier/actions/workflows/tests.yml/badge.svg)](https://github.com/isYangDeng/academic-reference-verifier/actions/workflows/tests.yml) · [Coverage and sources](skills/academic-reference-verifier/references/coverage.md) · [Regression tests](tests/test_coverage.py)
+
 **A valid DOI can point to the wrong paper.** This Codex skill checks the work behind each BibTeX entry, tracks down published versions of preprints and inspects how the references appear in your LaTeX PDF.
 
 A short command runs a read-only review. Ask for corrections and the agent edits only the active `.bib` files, preserving citation keys so the manuscript can keep using them.
@@ -55,7 +57,7 @@ python3 -B skills/academic-reference-verifier/scripts/check_bib.py examples/befo
 
 ```text
 2 entries | 2 unique keys | 2 review items
-  reed2025: check page range
+  reed2025: PAGE.DASH check page range
   moss2024: repeated doi with reed2025
 ```
 
@@ -67,10 +69,29 @@ python3 -B skills/academic-reference-verifier/scripts/check_bib.py examples/afte
 
 ```text
 2 entries | 2 unique keys | 0 review items
+  moss2024: confirm changed doi against original
 Keys unchanged
 ```
 
 Exit code **0** means there are no local flags. **2** means a read or parse failure, invalid invocation or changed keys. Add `--json` for a local inventory, including the raw field values. The demo uses fictional identifiers. Keep it offline.
+
+The key check and identity comparison answer different questions. The DOI changed under the same key, so the comparison requests confirmation even when the candidate has no local warnings.
+
+### Reproduce four easy-to-miss errors
+
+```sh
+python3 -B skills/academic-reference-verifier/scripts/check_bib.py examples/edge-cases.bib
+```
+
+The [fictional fixture](examples/edge-cases.bib) produces eight hints across four records. Look for an unprotected organisation, an unfinished page range, a repeated author, unprotected terms, series spelling, missing volume and pages, and an undated website. Hints require judgement. A venue might not assign page numbers.
+
+| Task | Tool | Evidence boundary |
+| --- | --- | --- |
+| Check citations | Append `--aux main.aux --aux chapter.aux` to the scanner | Explicit compiled keys, aliases and wildcards for one bibliography. Check cross-file results against all resources. |
+| Check a public DOI | `python3 -B skills/academic-reference-verifier/scripts/doi_record.py DOI --bib refs.bib` | Compare author names, titles, year, venue, volume, issue and pagination. Verify identity, editions and notices with the publisher. |
+| Check a public preprint | `python3 -B skills/academic-reference-verifier/scripts/arxiv_record.py ARXIV_ID` | See [arXiv metadata](https://info.arxiv.org/help/api/user-manual.html), including publication leads. Missing fields do not rule out publication. |
+
+Replace the placeholders with public identifiers. Run arXiv requests one at a time, at least three seconds apart. Online helpers send the specified identifier to the relevant service. They never upload the bibliography. No network calls run in the test suite.
 
 ## Where evidence comes from
 
