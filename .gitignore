@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+*.aux
+*.log
+*.bbl
+*.blg
+*.pdf
+*.bib
+!examples/*.bib
